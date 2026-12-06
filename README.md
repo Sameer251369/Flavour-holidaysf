@@ -23,7 +23,7 @@ Set `VITE_META_WHATSAPP_EVENT_NAME` at build time to rename the custom WhatsApp 
 
 ## Production pages and prerendering
 
-`npm run build` builds the Vite assets and then runs `scripts/prerender.mjs`. The prerender step loads the production API collections and writes HTML for the homepage, static content pages, destination hubs, indexed tour/blog records, and travel-intent pages. It also writes `dist/404.html` and replaces `dist/sitemap.xml` with URLs for indexable content. Tours and blogs must be available from the API for the build to complete; an unavailable required collection fails the build instead of shipping empty pages.
+`npm run build` builds the Vite assets and then runs `scripts/prerender.mjs`. The prerender step loads the production API collections directly (independent of the development-only `VITE_API_BASE_URL` override) and writes HTML for the homepage, static content pages, destination hubs, indexed tour/blog records, and travel-intent pages. It also writes `dist/404.html` and replaces `dist/sitemap.xml` with URLs for indexable content. Tours and blogs must be available from the API for the build to complete; an unavailable required collection fails the build instead of shipping empty pages.
 
 The generated pages include their route-specific metadata and serialized data for React hydration. To add or change a travel-intent route, update `src/data/seoPages.js`; the prerender script discovers those pages at build time. Vercel serves the generated static paths directly and uses the generated 404 page rather than rewriting every unknown URL to the homepage.
 

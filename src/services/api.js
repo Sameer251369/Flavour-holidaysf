@@ -12,6 +12,14 @@ const api = axios.create({
   },
 });
 
+const prerenderApi = axios.create({
+  baseURL: 'https://flavourholidays.onrender.com/api',
+  timeout: 60000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
 // Fallback Mock Data for instant zero-latency experience
 const MOCK_TOURS = [
   {
@@ -524,7 +532,7 @@ const fetchCompleteCollection = async (path) => {
     let lastError;
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       try {
-        response = await api.get(nextUrl, { timeout: 60000 });
+        response = await prerenderApi.get(nextUrl);
         break;
       } catch (error) {
         lastError = error;
@@ -579,7 +587,7 @@ export const fetchPrerenderCollections = async () => {
       fetchOptionalPrerenderCollection('/kashmir-route-fares/'),
       fetchOptionalPrerenderCollection('/faqs/'),
       fetchOptionalPrerenderCollection('/testimonials/'),
-      api.get('/trip-planner/options/', { timeout: 60000 })
+      prerenderApi.get('/trip-planner/options/')
         .then((response) => response.data)
         .catch((error) => {
           console.warn('Optional trip planner options are unavailable for prerendering:', error);

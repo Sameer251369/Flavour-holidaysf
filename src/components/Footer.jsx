@@ -1,7 +1,9 @@
 import React from 'react';
 import { ArrowUp, Globe, Mail, MapPin, PhoneCall } from 'lucide-react';
 import BrandMark from './BrandMark';
+import { Link } from './Router';
 import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF } from '../config/contact';
+import { trackPhoneClick } from '../config/metaPixel';
 
 const exploreLinks = [
   { label: 'Home', target: 'hero' },
@@ -47,6 +49,7 @@ const Footer = ({ onScrollTo }) => (
         <div className="flex flex-col gap-3 sm:flex-row">
           <a
             href={CONTACT_PHONE_HREF}
+            onClick={() => trackPhoneClick({ source: 'footer_cta' })}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
           >
             <PhoneCall size={16} />
@@ -98,6 +101,11 @@ const Footer = ({ onScrollTo }) => (
                 </button>
               </li>
             ))}
+            <li><Link href="/kashmir-tour-packages/" className={linkClass}>Kashmir tour packages</Link></li>
+            <li><Link href="/ladakh-tour-packages/" className={linkClass}>Ladakh tour packages</Link></li>
+            <li><Link href="/kargil-tour-packages/" className={linkClass}>Kargil tour packages</Link></li>
+            <li><Link href="/about/" className={linkClass}>About Flavour Holidays</Link></li>
+            <li><Link href="/testimonials/" className={linkClass}>Traveler reviews</Link></li>
           </ul>
         </nav>
 
@@ -106,7 +114,7 @@ const Footer = ({ onScrollTo }) => (
           <ul className="mt-5 space-y-4">
             {phones.map(({ label, href }) => (
               <li key={href}>
-                <a href={href} className={linkClass}>
+                <a href={href} onClick={() => trackPhoneClick({ source: 'footer_contact' })} className={linkClass}>
                   <span className={iconWrapClass}>
                     <PhoneCall size={15} />
                   </span>

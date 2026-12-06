@@ -3,31 +3,22 @@ import { Quote, Star } from 'lucide-react';
 import { fetchTestimonials } from '../services/api';
 import OptimizedImage from './OptimizedImage';
 
-const Testimonials = () => {
-  const [reviews, setReviews] = useState([
-    {
-      client_name: 'Vikas Rana & Family',
-      trip_type: 'Honeymoon Special',
-      rating: 5,
-      comment: 'People are wonderful in Kashmir. Flavour Holidays arranged our complete honeymoon trip, and every place and hotel was superb.',
-      avatar_url: 'https://flavourholidays.com/wp-content/uploads/2026/08/ava1.jpg'
-    },
-    {
-      client_name: 'Rohan & Squad',
-      trip_type: 'Kargil & Suru Valley Expedition',
-      rating: 5,
-      comment: 'Kargil and the Suru Valley were unforgettable. The mountain drive and local stops arranged by Flavour Holidays made the whole trip feel effortless.',
-      avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200'
-    }
-  ]);
+const Testimonials = ({ testimonials = [] }) => {
+  const [reviews, setReviews] = useState(testimonials);
 
   useEffect(() => {
+    if (testimonials.length > 0) return undefined;
+
+    let active = true;
     fetchTestimonials().then(data => {
-      if (data && data.length > 0) {
+      if (active) {
         setReviews(data);
       }
     });
-  }, []);
+    return () => { active = false; };
+  }, [testimonials.length]);
+
+  if (reviews.length === 0) return null;
 
   return (
     <section className="section testimonials-section">
@@ -38,7 +29,7 @@ const Testimonials = () => {
 
       <div className="testimonial-grid">
         {reviews.map((rev, idx) => (
-          <article key={idx} className="testimonial-card">
+          <article key={rev.id || `${rev.client_name || rev.name}-${idx}`} className="testimonial-card">
             <Quote size={34} />
 
             <div className="stars">

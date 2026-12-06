@@ -3,10 +3,16 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import TourExplorer from './components/TourExplorer';
 import TourDetailModal from './components/TourDetailModal';
-import CheckpointTimeline from './components/CheckpointTimeline';
 import TourBlog from './components/TourBlog';
 import TripBuilder from './components/TripBuilder';
 import TripPlannerPage from './components/TripPlannerPage';
+import TourDetailPage from './components/TourDetailPage';
+import BlogDetailPage from './components/BlogDetailPage';
+import DestinationHubPage from './components/DestinationHubPage';
+import AboutPage from './components/AboutPage';
+import TestimonialsPage from './components/TestimonialsPage';
+import TravelIntentPage from './components/TravelIntentPage';
+import NotFoundPage from './components/NotFoundPage';
 import VehiclesShowcase from './components/VehiclesShowcase';
 import VehicleRatesPage from './components/VehicleRatesPage';
 import FAQSection from './components/FAQSection';
@@ -15,25 +21,52 @@ import InquiryModal from './components/InquiryModal';
 import Footer from './components/Footer';
 import SEO from './components/SEO';
 
-import { fetchTours, fetchBlogs, fetchVehicles, fetchKashmirRouteFares, submitBookingSearch } from './services/api';
+import {
+  fetchTours,
+  fetchBlogs,
+  fetchVehicles,
+  fetchKashmirRouteFares,
+  fetchFAQs,
+  submitBookingSearch,
+} from './services/api';
 import { getDestinationsFromTours } from './utils/destinations';
 import { trackTourView } from './config/metaPixel';
+import { DEFAULT_FAQS } from './data/defaultFaqs';
+import {
+  getDestinationPath,
+  getDestinationRecordsForTours,
+  getTravelIntentContent,
+  TRAVEL_INTENT_PAGES,
+} from './data/seoPages';
+import { SITE_URL } from './config/site';
+import {
+  scrollToElementId,
+  stripTrailingSlash,
+  useRouter,
+} from './utils/routerContext';
 import './styles/index.css';
 import './styles/homepage.css';
 import './styles/vehicle-rates.css';
 import './styles/image-loading.css';
 
-const getBlogSlugFromPath = () => {
-  if (typeof window === 'undefined') return null;
-  const path = window.location.pathname;
-  const match = path.match(/^\/blog\/([^/]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+const getBlogSlugFromPath = (pathname = '/') => {
+  const match = String(pathname).match(/^\/blog\/([^/]+)\/?$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
 };
 
-const getTourKeyFromPath = () => {
-  if (typeof window === 'undefined') return null;
-  const match = window.location.pathname.match(/^\/tours\/([^/]+)\/?$/);
-  return match ? decodeURIComponent(match[1]) : null;
+const getTourKeyFromPath = (pathname = '/') => {
+  const match = String(pathname).match(/^\/tours\/([^/]+)\/?$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
 };
 
 const getTourPath = (tour) => {
@@ -41,19 +74,32 @@ const getTourPath = (tour) => {
   return key == null ? '/' : `/tours/${encodeURIComponent(String(key))}/`;
 };
 
-function App() {
-  const [allTours, setAllTours] = useState([]);
+const NotFoundRoute = () => (
+  <div style={{ minHeight: '100vh', position: 'relative' }}>
+    <SEO
+      title="Page not found | Flavour Holidays"
+      description="The page you requested could not be found. Browse Flavour Holidays tours or return to the homepage."
+      canonicalUrl={`${SITE_URL}/404.html`}
+      allowIndexing={false}
+    />
+    <NotFoundPage />
+  </div>
+);
+
+function App({ initialData = null }) {
+  const { pathname, hash, navigate, state: navigationState } = useRouter();
+  const routePath = stripTrailingSlash(pathname);
+
+  const [allTours, setAllTours] = useState(initialData?.tours || []);
   const [searchMatchedTours, setSearchMatchedTours] = useState(null);
-  const [blogs, setBlogs] = useState([]);
-  const [allBlogs, setAllBlogs] = useState([]);
-  const [activeBlogNote, setActiveBlogNote] = useState(null);
-  const [vehicles, setVehicles] = useState([]);
-  const [kashmirRouteFares, setKashmirRouteFares] = useState([]);
-  const [toursLoading, setToursLoading] = useState(true);
+  const [blogs, setBlogs] = useState(initialData?.blogs || []);
+  const [allBlogs, setAllBlogs] = useState(initialData?.blogs || []);
+  const [vehicles, setVehicles] = useState(initialData?.vehicles || []);
+  const [kashmirRouteFares, setKashmirRouteFares] = useState(initialData?.routeFares || []);
+  const [faqs, setFaqs] = useState(initialData?.faqs?.length ? initialData.faqs : DEFAULT_FAQS);
+  const [toursLoading, setToursLoading] = useState(!initialData);
   const [toursError, setToursError] = useState('');
 
-  const [selectedTourModal, setSelectedTourModal] = useState(null);
-  const [previewTour, setPreviewTour] = useState(null);
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
   const [inquirySelectedTour, setInquirySelectedTour] = useState(null);
   const [inquiryPrefill, setInquiryPrefill] = useState(null);
@@ -63,17 +109,53 @@ function App() {
   const [tourFilter, setTourFilter] = useState('ALL');
 
   const destinations = getDestinationsFromTours(allTours);
+  const destinationRecords = getDestinationRecordsForTours(
+    allTours,
+    initialData?.destinations || []
+  );
   const tours = searchMatchedTours ?? allTours;
   const featuredTour = useMemo(
     () => tours.find((tour) => tour.is_featured) || tours[0] || null,
     [tours]
   );
-  const routePreviewTour = previewTour && tours.some((tour) => tour.id === previewTour.id)
-    ? previewTour
-    : featuredTour;
   const hasActiveSearch = searchMatchedTours !== null;
 
+  const activeTourKey = getTourKeyFromPath(pathname);
+  const selectedTourModal = useMemo(() => {
+    if (!activeTourKey) return null;
+    return (
+      allTours.find(
+        (tour) => String(tour.slug || '') === activeTourKey || String(tour.id) === activeTourKey
+      ) || null
+    );
+  }, [activeTourKey, allTours]);
+
+  const activeBlogSlug = getBlogSlugFromPath(pathname);
+  const activeBlogNote = useMemo(() => {
+    if (!activeBlogSlug || activeTourKey) return null;
+    return allBlogs.find((blog) => blog.slug === activeBlogSlug) || null;
+  }, [activeBlogSlug, activeTourKey, allBlogs]);
+  const showTourModal = Boolean(
+    activeTourKey && navigationState?.modalTourKey === activeTourKey
+  );
+  const showBlogModal = Boolean(
+    activeBlogSlug && navigationState?.modalBlogSlug === activeBlogSlug
+  );
+  const routeTour = activeTourKey
+    ? allTours.find(
+        (tour) => String(tour.slug || '') === activeTourKey || String(tour.id) === activeTourKey
+      ) || null
+    : null;
+  const routeBlog = activeBlogSlug ? activeBlogNote : null;
+  const destinationPage = destinationRecords.find(
+    (destination) => stripTrailingSlash(destination.route_path || '') === routePath
+  );
+  const travelIntentPage = TRAVEL_INTENT_PAGES.find(
+    (page) => stripTrailingSlash(page.path) === routePath
+  );
+
   useEffect(() => {
+    if (initialData) return undefined;
     let isMounted = true;
 
     const loadData = async () => {
@@ -81,11 +163,12 @@ function App() {
       setToursError('');
 
       try {
-        const [tourData, blogData, vehicleData, fareData] = await Promise.all([
+        const [tourData, blogData, vehicleData, fareData, faqData] = await Promise.all([
           fetchTours(),
           fetchBlogs(),
           fetchVehicles(),
-          fetchKashmirRouteFares()
+          fetchKashmirRouteFares(),
+          fetchFAQs(),
         ]);
 
         if (!isMounted) return;
@@ -95,26 +178,8 @@ function App() {
         setBlogs(blogData);
         setVehicles(vehicleData);
         setKashmirRouteFares(fareData);
-        setPreviewTour(tourData.find((tour) => tour.is_featured) || tourData[0] || null);
-
-        const initialSlug = getBlogSlugFromPath();
-        if (initialSlug) {
-          const matchedNote = blogData.find((b) => b.slug === initialSlug);
-          if (matchedNote) {
-            setActiveBlogNote(matchedNote);
-          }
-        }
-
-        const initialTourKey = getTourKeyFromPath();
-        if (initialTourKey) {
-          const matchedTour = tourData.find(
-            (tour) => String(tour.slug || '') === initialTourKey || String(tour.id) === initialTourKey
-          );
-          if (matchedTour) {
-            setPreviewTour(matchedTour);
-            setSelectedTourModal(matchedTour);
-            trackTourView({ tourTitle: matchedTour.title });
-          }
+        if (Array.isArray(faqData) && faqData.length > 0) {
+          setFaqs(faqData);
         }
       } catch {
         if (!isMounted) return;
@@ -124,7 +189,6 @@ function App() {
         setAllBlogs([]);
         setBlogs([]);
         setVehicles([]);
-        setPreviewTour(null);
         setToursError('We could not load the expedition routes right now.');
       } finally {
         if (isMounted) setToursLoading(false);
@@ -136,100 +200,56 @@ function App() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
-    if (toursLoading || !window.location.hash) return undefined;
+    if (selectedTourModal) {
+      trackTourView({ tourTitle: selectedTourModal.title });
+    }
+  }, [selectedTourModal]);
 
-    const targetId = decodeURIComponent(window.location.hash.slice(1));
+  useEffect(() => {
+    if (toursLoading || !hash) return undefined;
+
+    const targetId = decodeURIComponent(hash.slice(1));
     const frame = window.requestAnimationFrame(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      scrollToElementId(targetId);
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [toursLoading]);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const tourKey = getTourKeyFromPath();
-      if (tourKey) {
-        const matchedTour = allTours.find(
-          (tour) => String(tour.slug || '') === tourKey || String(tour.id) === tourKey
-        );
-        setSelectedTourModal(matchedTour || null);
-        if (matchedTour) {
-          setPreviewTour(matchedTour);
-          trackTourView({ tourTitle: matchedTour.title });
-        }
-        setActiveBlogNote(null);
-        return;
-      }
-
-      const urlSlug = getBlogSlugFromPath();
-      if (urlSlug) {
-        const matched = allBlogs.find((b) => b.slug === urlSlug);
-        if (matched) {
-          setSelectedTourModal(null);
-          setActiveBlogNote(matched);
-          return;
-        }
-      }
-      setSelectedTourModal(null);
-      setActiveBlogNote(null);
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [allBlogs, allTours]);
+  }, [toursLoading, hash]);
 
   const handleOpenBlog = (note) => {
-    setActiveBlogNote(note);
     const targetPath = `/blog/${note.slug}/`;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ blogSlug: note.slug }, '', targetPath);
+    if (pathname !== targetPath) {
+      navigate(targetPath, { state: { modalBlogSlug: note.slug }, scroll: false });
     }
-    setSelectedTourModal(null);
   };
 
   const handleCloseBlog = () => {
-    setActiveBlogNote(null);
-    if (window.location.pathname.startsWith('/blog/')) {
-      window.history.pushState({}, '', '/');
+    if (pathname.startsWith('/blog/')) {
+      navigate('/', { scroll: false });
     }
   };
 
-
   const handleScrollTo = (elementId) => {
-    if (window.location.pathname.startsWith('/customize-trip')) {
-      if (elementId === 'customize-trip') return;
-      window.location.assign(`/#${elementId}`);
+    if (routePath === '/customize-trip' || routePath === '/vehicles') {
+      if (elementId === 'customize-trip' && routePath === '/customize-trip') return;
+      navigate(`/#${elementId}`);
       return;
     }
-    const isDetailRoute = /^\/(?:blog|tours)\//.test(window.location.pathname);
+
+    const isDetailRoute = /^\/(?:blog|tours)\//.test(pathname);
     const targetUrl = `/#${elementId}`;
 
-    if (/^\/vehicles\/?$/.test(window.location.pathname)) {
-      window.location.assign(targetUrl);
-      return;
+    if (pathname !== '/' || hash !== `#${elementId}`) {
+      navigate(targetUrl, { replace: !isDetailRoute, scroll: false });
     }
 
     if (isDetailRoute) {
-      setActiveBlogNote(null);
-      setSelectedTourModal(null);
-    }
-
-    if (window.location.pathname !== '/' || window.location.hash !== `#${elementId}`) {
-      window.history.replaceState({}, '', targetUrl);
-    }
-
-    const scrollToTarget = () => {
-      document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth' });
-    };
-
-    if (isDetailRoute) {
-      window.requestAnimationFrame(scrollToTarget);
+      window.requestAnimationFrame(() => scrollToElementId(elementId));
     } else {
-      scrollToTarget();
+      scrollToElementId(elementId);
     }
   };
 
@@ -254,9 +274,8 @@ function App() {
       return Object.keys(next).length ? next : null;
     });
     setInquirySelectedTour(tour);
-    setSelectedTourModal(null);
-    if (window.location.pathname.startsWith('/tours/')) {
-      window.history.replaceState({}, '', '/');
+    if (pathname.startsWith('/tours/')) {
+      navigate('/', { replace: true, scroll: false });
     }
     setInquiryModalOpen(true);
   };
@@ -268,20 +287,18 @@ function App() {
   };
 
   const handleSelectTour = (tour) => {
-    trackTourView({ tourTitle: tour.title });
-    setPreviewTour(tour);
-    setSelectedTourModal(tour);
-    setActiveBlogNote(null);
     const targetPath = getTourPath(tour);
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ tourKey: tour.slug || String(tour.id) }, '', targetPath);
+    if (pathname !== targetPath) {
+      navigate(targetPath, {
+        state: { modalTourKey: String(tour.slug || tour.id) },
+        scroll: false,
+      });
     }
   };
 
   const handleCloseTour = () => {
-    setSelectedTourModal(null);
-    if (window.location.pathname.startsWith('/tours/')) {
-      window.history.replaceState({}, '', '/');
+    if (pathname.startsWith('/tours/')) {
+      navigate('/', { replace: true, scroll: false });
     }
   };
 
@@ -302,7 +319,6 @@ function App() {
       setSearchMatchedTours(matchedTours);
       setTourFilter('ALL');
       setBlogs(result.blogs && result.blogs.length ? result.blogs : allBlogs);
-      setPreviewTour(matchedTours.find((tour) => tour.is_featured) || matchedTours[0] || null);
 
       const selected = allTours.find((tour) => tour.id === Number(bookingData.selected_tour));
       const peopleLabel = Number(bookingData.people) === 1 ? '1 traveler' : `${bookingData.people} travelers`;
@@ -326,9 +342,18 @@ function App() {
     }
   };
 
-  if (window.location.pathname === '/vehicles' || window.location.pathname === '/vehicles/') {
+  if (routePath === '/vehicles') {
     return (
       <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title="Kashmir Taxi Service & Vehicle Rates | Flavour Holidays"
+          description="Compare private Kashmir taxi fares for Sedan, Innova Crysta and Tempo Traveller across Srinagar, Gulmarg, Pahalgam, Sonamarg, Kargil and Ladakh."
+          canonicalUrl={`${SITE_URL}/vehicles/`}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Kashmir Taxi Services', href: '/vehicles/' },
+          ]}
+        />
         <Navbar
           destinations={destinations}
           onOpenInquiry={() => handleOpenInquiry()}
@@ -348,54 +373,292 @@ function App() {
     );
   }
 
-  if (window.location.pathname === '/customize-trip' || window.location.pathname === '/customize-trip/') {
+  if (routePath === '/customize-trip') {
     return (
       <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title="Customize Your Kashmir & Ladakh Trip | Flavour Holidays"
+          description="Plan a custom Kashmir, Kargil or Ladakh itinerary with local stays, private 4x4 transport, Inner Line Permits and cost estimates from Flavour Holidays."
+          canonicalUrl={`${SITE_URL}/customize-trip/`}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Customize Your Trip', href: '/customize-trip/' },
+          ]}
+        />
         <Navbar
           destinations={destinations}
           onOpenInquiry={() => handleOpenInquiry()}
           onScrollTo={handleScrollTo}
           onSelectDestination={handleSelectDestination}
         />
-        <SEO title="Customize Your Trip | Flavour Holidays" description="Plan a personalized Kashmir or Ladakh trip with Flavour Holidays." canonicalUrl="https://www.flavourholidays.com/customize-trip" />
-        <TripPlannerPage />
+        <TripPlannerPage initialOptions={initialData?.plannerOptions || null} />
         <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
-        {inquiryModalOpen && <InquiryModal prefillData={inquiryPrefill} selectedTour={inquirySelectedTour} onClose={() => setInquiryModalOpen(false)} />}
+        {inquiryModalOpen && (
+          <InquiryModal
+            prefillData={inquiryPrefill}
+            selectedTour={inquirySelectedTour}
+            onClose={() => setInquiryModalOpen(false)}
+          />
+        )}
       </div>
     );
   }
 
+  if (routePath === '/about') {
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title="About Flavour Holidays | Local Kashmir & Ladakh Travel Team"
+          description="Meet Flavour Holidays, a Srinagar-based travel team planning thoughtful Kashmir, Kargil and Ladakh trips, private transport and local stays."
+          canonicalUrl={`${SITE_URL}/about/`}
+          breadcrumbs={[{ label: 'Home', href: '/' }, { label: 'About', href: '/about/' }]}
+        />
+        <Navbar
+          destinations={destinations}
+          onOpenInquiry={() => handleOpenInquiry()}
+          onScrollTo={handleScrollTo}
+          onSelectDestination={handleSelectDestination}
+        />
+        <AboutPage />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+        {inquiryModalOpen && (
+          <InquiryModal
+            prefillData={inquiryPrefill}
+            selectedTour={inquirySelectedTour}
+            onClose={() => setInquiryModalOpen(false)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (routePath === '/testimonials') {
+    const reviews = initialData?.testimonials || [];
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title="Traveler Reviews | Flavour Holidays Kashmir & Ladakh"
+          description="Read guest feedback shared with Flavour Holidays after trips across Kashmir, Kargil and Ladakh."
+          canonicalUrl={`${SITE_URL}/testimonials/`}
+          breadcrumbs={[{ label: 'Home', href: '/' }, { label: 'Guest reviews', href: '/testimonials/' }]}
+          allowIndexing={reviews.length > 0}
+        />
+        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
+        <TestimonialsPage testimonials={reviews} />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+      </div>
+    );
+  }
+
+  if (activeTourKey && !showTourModal) {
+    if (!routeTour) return <NotFoundRoute />;
+    const relatedTours = allTours.filter(
+      (tour) => tour.slug !== routeTour.slug && tour.destination_name === routeTour.destination_name
+    ).slice(0, 3);
+    const relatedBlogs = allBlogs.filter((blog) =>
+      `${blog.title || ''} ${blog.excerpt || ''} ${blog.content || ''}`.toLowerCase()
+        .includes(String(routeTour.destination_name || '').toLowerCase().split(/\s+/)[0])
+    ).slice(0, 3);
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title={routeTour.seo_title || `${routeTour.title} | Flavour Holidays`}
+          description={routeTour.meta_description || routeTour.tagline || routeTour.overview}
+          keywords={routeTour.meta_keywords || undefined}
+          canonicalUrl={routeTour.canonical_url || `${SITE_URL}${getTourPath(routeTour)}`}
+          image={routeTour.cover_image || undefined}
+          tour={routeTour}
+          faqs={routeTour.faqs}
+          allowIndexing={routeTour.allow_indexing ?? true}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: routeTour.destination_name || 'Tours', href: '/#tours' },
+            { label: routeTour.title, href: getTourPath(routeTour) },
+          ]}
+        />
+        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
+        <TourDetailPage
+          tour={routeTour}
+          relatedTours={relatedTours}
+          relatedBlogs={relatedBlogs}
+          onOpenInquiry={handleOpenInquiry}
+        />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+        {inquiryModalOpen && (
+          <InquiryModal
+            prefillData={inquiryPrefill}
+            selectedTour={inquirySelectedTour}
+            onClose={() => setInquiryModalOpen(false)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (activeBlogSlug && !showBlogModal) {
+    if (!routeBlog) return <NotFoundRoute />;
+    const relatedBlogs = allBlogs.filter((blog) => blog.slug !== routeBlog.slug).slice(0, 3);
+    const relatedTours = routeBlog.related_tour_slug
+      ? allTours.filter((tour) => tour.slug === routeBlog.related_tour_slug)
+      : [];
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title={routeBlog.seo_title || `${routeBlog.title} | Flavour Holidays`}
+          description={routeBlog.meta_description || routeBlog.excerpt}
+          keywords={routeBlog.meta_keywords || undefined}
+          canonicalUrl={routeBlog.canonical_url || `${SITE_URL}/blog/${routeBlog.slug}/`}
+          image={routeBlog.cover_image || undefined}
+          type="article"
+          article={routeBlog}
+          allowIndexing={routeBlog.allow_indexing ?? true}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Travel Notes', href: '/#blogs' },
+            { label: routeBlog.title, href: `/blog/${routeBlog.slug}/` },
+          ]}
+        />
+        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
+        <BlogDetailPage blog={routeBlog} relatedBlogs={relatedBlogs} relatedTours={relatedTours} />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+      </div>
+    );
+  }
+
+  if (destinationPage) {
+    const destinationTours = allTours.filter((tour) => {
+      return getDestinationPath({
+        name: tour.destination_name,
+        slug: tour.destination_slug,
+      }) === destinationPage.route_path;
+    });
+    const destinationBlogs = allBlogs.filter((blog) =>
+      `${blog.title || ''} ${blog.excerpt || ''}`.toLowerCase()
+        .includes(String(destinationPage.name || '').toLowerCase().split(/\s+/)[0])
+    );
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title={destinationPage.seo_title || `${destinationPage.name} Tour Packages | Flavour Holidays`}
+          description={destinationPage.meta_description || destinationPage.description}
+          canonicalUrl={destinationPage.canonical_url || `${SITE_URL}${destinationPage.route_path}`}
+          image={destinationPage.cover_image || undefined}
+          allowIndexing={(destinationPage.allow_indexing ?? true) && destinationTours.length > 0}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: destinationPage.name, href: destinationPage.route_path },
+          ]}
+        />
+        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
+        <DestinationHubPage
+          destination={destinationPage}
+          tours={destinationTours}
+          blogs={destinationBlogs}
+          destinations={destinationRecords}
+          onPlanTrip={() => navigate('/customize-trip/')}
+        />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+      </div>
+    );
+  }
+
+  if (travelIntentPage) {
+    const content = getTravelIntentContent(travelIntentPage, allTours, allBlogs);
+    const hasIndexableContent = [
+      ...content.tours,
+      ...content.blogs,
+    ].some((record) => record.allow_indexing !== false);
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title={travelIntentPage.title}
+          description={travelIntentPage.description}
+          canonicalUrl={`${SITE_URL}${travelIntentPage.path}`}
+          allowIndexing={hasIndexableContent}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: travelIntentPage.heading, href: travelIntentPage.path },
+          ]}
+        />
+        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
+        <TravelIntentPage
+          page={travelIntentPage}
+          tours={content.tours}
+          blogs={content.blogs}
+          onPlanTrip={() => navigate('/customize-trip/')}
+        />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+      </div>
+    );
+  }
+
+  if (routePath !== '/' && !showTourModal && !showBlogModal) {
+    return <NotFoundRoute />;
+  }
+
+  const activeTourBreadcrumbs = showTourModal && selectedTourModal
+    ? [
+        { label: 'Home', href: '/' },
+        ...(selectedTourModal.destination_name
+          ? [
+              {
+                label: selectedTourModal.destination_name,
+                href: getDestinationPath({ name: selectedTourModal.destination_name }) || '/#tours',
+              },
+            ]
+          : []),
+        { label: selectedTourModal.title, href: getTourPath(selectedTourModal) },
+      ]
+    : null;
+
+  const activeBlogBreadcrumbs = showBlogModal && activeBlogNote
+    ? [
+        { label: 'Home', href: '/' },
+        { label: 'Travel Notes', href: '/#blogs' },
+        { label: activeBlogNote.title, href: `/blog/${activeBlogNote.slug}/` },
+      ]
+    : null;
+
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       <SEO
-        title={activeBlogNote
+        title={showBlogModal && activeBlogNote
           ? (activeBlogNote.seo_title || `${activeBlogNote.title} | Flavour Holidays`)
-          : selectedTourModal
-            ? `${selectedTourModal.title} | Flavour Holidays`
+          : showTourModal && selectedTourModal
+            ? (selectedTourModal.seo_title || `${selectedTourModal.title} | Flavour Holidays`)
             : undefined}
-        description={activeBlogNote
+        description={showBlogModal && activeBlogNote
           ? (activeBlogNote.meta_description || activeBlogNote.excerpt)
-          : selectedTourModal
+          : showTourModal && selectedTourModal
             ? (selectedTourModal.meta_description || selectedTourModal.tagline || selectedTourModal.overview)
             : undefined}
-        keywords={activeBlogNote
+        keywords={showBlogModal && activeBlogNote
           ? (activeBlogNote.meta_keywords || undefined)
-          : selectedTourModal
-            ? `${selectedTourModal.title}, ${selectedTourModal.destination_name || ''}, Kashmir tour packages, Flavour Holidays`
+          : showTourModal && selectedTourModal
+            ? (selectedTourModal.meta_keywords || `${selectedTourModal.title}, ${selectedTourModal.destination_name || ''}, Kashmir tour packages, Flavour Holidays`)
             : undefined}
-        canonicalUrl={activeBlogNote
-          ? (activeBlogNote.canonical_url || `https://www.flavourholidays.com/blog/${activeBlogNote.slug}/`)
-          : selectedTourModal
-            ? `https://www.flavourholidays.com${getTourPath(selectedTourModal)}`
+        canonicalUrl={showBlogModal && activeBlogNote
+          ? (activeBlogNote.canonical_url || `${SITE_URL}/blog/${activeBlogNote.slug}/`)
+          : showTourModal && selectedTourModal
+            ? (selectedTourModal.canonical_url || `${SITE_URL}${getTourPath(selectedTourModal)}`)
             : undefined}
-        image={activeBlogNote
+        image={showBlogModal && activeBlogNote
           ? (activeBlogNote.cover_image || undefined)
-          : selectedTourModal
+          : showTourModal && selectedTourModal
             ? (selectedTourModal.cover_image || undefined)
             : undefined}
-        type={activeBlogNote ? 'article' : 'website'}
-        article={activeBlogNote}
-        allowIndexing={activeBlogNote ? (activeBlogNote.allow_indexing ?? true) : true}
+        type={showBlogModal && activeBlogNote ? 'article' : 'website'}
+        article={showBlogModal ? activeBlogNote : null}
+        tour={showTourModal ? selectedTourModal : null}
+        faqs={showTourModal ? selectedTourModal?.faqs : (!showBlogModal ? faqs : null)}
+        breadcrumbs={activeBlogBreadcrumbs || activeTourBreadcrumbs}
+        allowIndexing={
+          showBlogModal && activeBlogNote
+            ? (activeBlogNote.allow_indexing ?? true)
+            : showTourModal && selectedTourModal
+              ? (selectedTourModal.allow_indexing ?? true)
+              : true
+        }
       />
 
       <Navbar
@@ -426,33 +689,6 @@ function App() {
         onClearSearch={clearBookingSearch}
       />
 
-      {routePreviewTour?.checkpoints?.length > 0 && (
-        <section id="checkpoints" className="section section--compact checkpoints-section">
-          <div className="section-heading section-heading--center">
-            <span className="eyebrow">Route Preview</span>
-            <h2>Day-by-day checkpoints, clearly mapped.</h2>
-            <p className="section-heading__support">
-              Previewing {routePreviewTour.title}. Open any tour card to switch this itinerary.
-            </p>
-          </div>
-
-          <CheckpointTimeline
-            key={routePreviewTour.id}
-            checkpoints={routePreviewTour.checkpoints}
-          />
-
-          <div className="section-cta-row">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => handleOpenInquiry(routePreviewTour)}
-            >
-              Ask about this route
-            </button>
-          </div>
-        </section>
-      )}
-
       <TripBuilder
         onOpenInquiryWithCustom={handleOpenInquiryWithCustom}
       />
@@ -470,16 +706,16 @@ function App() {
         onOpenInquiry={handleOpenInquiry}
       />
 
-      <FAQSection />
+      <FAQSection faqs={faqs} />
 
-      <Testimonials />
+      <Testimonials testimonials={initialData?.testimonials || []} />
 
       <Footer
         onScrollTo={handleScrollTo}
         onOpenInquiry={() => handleOpenInquiry()}
       />
 
-      {selectedTourModal && (
+      {showTourModal && selectedTourModal && (
         <TourDetailModal
           tour={selectedTourModal}
           onClose={handleCloseTour}

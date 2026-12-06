@@ -4,6 +4,7 @@ import { parseNoteContent } from '../utils/noteContent';
 import { WHATSAPP_NUMBER } from '../config/contact';
 import { trackWhatsAppClick } from '../config/metaPixel';
 import OptimizedImage from './OptimizedImage';
+import { Link } from './Router';
 
 const FALLBACK_BLOG_IMAGE =
   'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?q=80&w=1200&auto=format&fit=crop';
@@ -15,7 +16,7 @@ const renderSegments = (segments = []) =>
       : <React.Fragment key={index}>{segment.text}</React.Fragment>
   ));
 
-const NoteBlocks = ({ content }) => {
+export const NoteBlocks = ({ content }) => {
   const blocks = parseNoteContent(content);
 
   return (
@@ -197,10 +198,25 @@ const TourBlog = ({
               <h3 className="blog-card__title">{note.title}</h3>
               {note.excerpt && <p className="blog-card__excerpt">{note.excerpt}</p>}
 
-              <button type="button" className="blog-card__cta" onClick={() => handleOpen(note)}>
+              <Link
+                href={`/blog/${encodeURIComponent(note.slug)}/`}
+                className="blog-card__cta"
+                onClick={(event) => {
+                  if (
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  ) {
+                    event.preventDefault();
+                    handleOpen(note);
+                  }
+                }}
+              >
                 Read note
                 <ArrowRight size={15} aria-hidden="true" />
-              </button>
+              </Link>
             </div>
           </article>
         ))}

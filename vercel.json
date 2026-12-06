@@ -1,9 +1,36 @@
 {
   "framework": "vite",
-  "rewrites": [
+  "trailingSlash": true,
+  "redirects": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/destinations/kashmir",
+      "destination": "/kashmir-tour-packages/",
+      "permanent": true
+    },
+    {
+      "source": "/destinations/kashmir/",
+      "destination": "/kashmir-tour-packages/",
+      "permanent": true
+    },
+    {
+      "source": "/destinations/ladakh",
+      "destination": "/ladakh-tour-packages/",
+      "permanent": true
+    },
+    {
+      "source": "/destinations/ladakh/",
+      "destination": "/ladakh-tour-packages/",
+      "permanent": true
+    },
+    {
+      "source": "/destinations/kargil",
+      "destination": "/kargil-tour-packages/",
+      "permanent": true
+    },
+    {
+      "source": "/destinations/kargil/",
+      "destination": "/kargil-tour-packages/",
+      "permanent": true
     }
   ],
   "headers": [

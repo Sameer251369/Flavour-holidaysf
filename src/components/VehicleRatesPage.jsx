@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CarFront, Search } from 'lucide-react';
 import OptimizedImage from './OptimizedImage';
+import Breadcrumbs from './Breadcrumbs';
+import { Link } from './Router';
 
 const money = (price) => Number(price).toLocaleString('en-IN');
 const VEHICLE_COLUMNS = [
@@ -25,7 +27,15 @@ const VehicleRatesPage = ({ vehicles = [], routeFares = [], onRent }) => {
         {heroPhoto && <OptimizedImage className="vehicle-rates-hero__image" src={heroPhoto} alt="Flavour Holidays Kashmir taxi fleet" priority sizes="100vw" />}
         <div className="vehicle-rates-hero__shade" />
         <div className="vehicle-rates-hero__content">
-          <a className="vehicle-rates-back" href="/" aria-label="Back to home"><ArrowLeft size={16} /> Home</a>
+          <Breadcrumbs
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Kashmir Taxi Services', href: '/vehicles/' },
+            ]}
+            variant="dark"
+            className="mb-4"
+          />
+          <Link className="vehicle-rates-back" href="/" aria-label="Back to home"><ArrowLeft size={16} /> Home</Link>
           <span className="vehicle-rates-eyebrow">Flavour Holidays · Kashmir</span>
           <h1>Kashmir Taxi Services</h1>
           <p>Choose a destination and compare private taxi fares by vehicle. Our local team can help confirm your route and travel date.</p>

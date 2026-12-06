@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, LoaderCircle, MessageCircle, RefreshCw } from 'lucide-react';
 import { fetchTripPlannerOptions, submitTripInquiry } from '../services/api';
 import OptimizedImage from './OptimizedImage';
+import Breadcrumbs from './Breadcrumbs';
+import { Link } from './Router';
 import '../styles/trip-planner.css';
 
 const STEPS = ['Destinations', 'Travel details', 'Stay', 'Transport', 'Experiences', 'Budget & style', 'Your details', 'Review'];
@@ -25,8 +27,8 @@ const tripOverlapsSeason = (departureValue, returnValue, season) => {
   return false;
 };
 
-const TripPlannerPage = () => {
-  const [options, setOptions] = useState(null);
+const TripPlannerPage = ({ initialOptions = null }) => {
+  const [options, setOptions] = useState(initialOptions);
   const [optionsError, setOptionsError] = useState('');
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(initialForm);
@@ -43,12 +45,13 @@ const TripPlannerPage = () => {
     }
   };
   useEffect(() => {
+    if (initialOptions) return undefined;
     let active = true;
     fetchTripPlannerOptions()
       .then((data) => { if (active) setOptions(data); })
       .catch(() => { if (active) setOptionsError('We could not load trip options. Check your connection and try again.'); });
     return () => { active = false; };
-  }, []);
+  }, [initialOptions]);
 
   const nights = useMemo(() => {
     if (!form.departure_date || !form.return_date) return 0;
@@ -152,7 +155,7 @@ const TripPlannerPage = () => {
         <p>Our travel team will review your preferences and contact you with a personalized plan.</p>
         <div className="trip-reference"><span>Reference ID</span><strong>{result.reference_id}</strong></div>
         <div className="trip-success-actions">
-          <a href="/" className="trip-button trip-button--secondary">Back to Flavour Holidays</a>
+          <Link href="/" className="trip-button trip-button--secondary">Back to Flavour Holidays</Link>
           {result.whatsapp_url && <a href={result.whatsapp_url} target="_blank" rel="noreferrer" className="trip-button trip-button--primary"><MessageCircle size={17} /> Continue on WhatsApp</a>}
         </div>
       </section>
@@ -162,6 +165,13 @@ const TripPlannerPage = () => {
   return (
     <main className="trip-page">
       <div className="trip-page-heading">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Customize Your Trip', href: '/customize-trip/' },
+          ]}
+          className="mb-4 flex justify-center"
+        />
         <p className="trip-eyebrow">Your journey, your way</p>
         <h1>Customize your trip</h1>
         <p>Share what you have in mind. Our local team will shape it into a thoughtful Kashmir or Ladakh itinerary.</p>

@@ -6,6 +6,7 @@ const API_BASE_URL = import.meta.env.DEV
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -423,7 +424,10 @@ export const fetchTours = async () => {
   try {
     const response = await api.get('/tours/');
     const data = response.data.results || response.data;
-    return Array.isArray(data) ? data : MOCK_TOURS;
+    if (!Array.isArray(data)) {
+      throw new TypeError('The tours API returned an invalid collection.');
+    }
+    return data;
   } catch (error) {
     console.warn("API server offline or error, serving rich mock tours data", error);
     if (import.meta.env.PROD) throw error;
@@ -436,6 +440,7 @@ export const fetchTourBySlug = async (slug) => {
     const response = await api.get(`/tours/${slug}/`);
     return response.data;
   } catch (error) {
+    if (import.meta.env.PROD) throw error;
     console.warn("API server offline, serving mock tour detail", error);
     return MOCK_TOURS.find(t => t.slug === slug) || MOCK_TOURS[0];
   }
@@ -445,8 +450,12 @@ export const fetchBlogs = async () => {
   try {
     const response = await api.get('/blogs/');
     const data = response.data.results || response.data;
-    return Array.isArray(data) ? data : MOCK_BLOGS;
+    if (!Array.isArray(data)) {
+      throw new TypeError('The blogs API returned an invalid collection.');
+    }
+    return data;
   } catch (error) {
+    if (import.meta.env.PROD) throw error;
     console.warn("API server offline, serving mock blogs data", error);
     return MOCK_BLOGS;
   }
@@ -456,8 +465,12 @@ export const fetchVehicles = async () => {
   try {
     const response = await api.get('/vehicles/');
     const data = response.data.results || response.data;
-    return Array.isArray(data) ? data : MOCK_VEHICLES;
+    if (!Array.isArray(data)) {
+      throw new TypeError('The vehicles API returned an invalid collection.');
+    }
+    return data;
   } catch (error) {
+    if (import.meta.env.PROD) throw error;
     console.warn("API server offline, serving mock vehicles data", error);
     return MOCK_VEHICLES;
   }
@@ -494,6 +507,87 @@ export const fetchTestimonials = async () => {
     console.warn("API server offline, serving empty/default testimonials", error);
     return [];
   }
+};
+
+const fetchCompleteCollection = async (path) => {
+  const records = [];
+  const visited = new Set();
+  let nextUrl = path;
+
+  while (nextUrl) {
+    if (visited.has(nextUrl)) {
+      throw new Error(`The ${path} API returned a pagination loop.`);
+    }
+    visited.add(nextUrl);
+
+    let response;
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        response = await api.get(nextUrl, { timeout: 60000 });
+        break;
+      } catch (error) {
+        lastError = error;
+        const status = error?.response?.status;
+        const retryable = !status || status === 429 || status >= 500;
+        if (!retryable || attempt === 3) break;
+        await new Promise((resolve) => setTimeout(resolve, 750 * attempt));
+      }
+    }
+
+    if (!response) {
+      throw new Error(
+        `Unable to load ${path} for prerendering after retries: ${lastError?.message || 'unknown API error'}`
+      );
+    }
+
+    const payload = response.data;
+    const page = Array.isArray(payload) ? payload : payload?.results;
+    if (!Array.isArray(page)) {
+      throw new TypeError(`The ${path} API returned an invalid collection.`);
+    }
+
+    records.push(...page);
+    nextUrl = Array.isArray(payload) ? null : payload.next;
+  }
+
+  return records;
+};
+
+const fetchOptionalPrerenderCollection = async (path) => {
+  try {
+    return await fetchCompleteCollection(path);
+  } catch (error) {
+    console.warn(`Optional ${path} data is unavailable for prerendering:`, error);
+    return [];
+  }
+};
+
+export const fetchPrerenderCollections = async () => {
+  const [tours, blogs] = await Promise.all([
+    fetchCompleteCollection('/tours/'),
+    fetchCompleteCollection('/blogs/'),
+  ]);
+  if (!tours.length || !blogs.length) {
+    throw new Error('Prerendering requires at least one published tour and blog post.');
+  }
+
+  const [destinations, vehicles, routeFares, faqs, testimonials, plannerOptions] =
+    await Promise.all([
+      fetchOptionalPrerenderCollection('/destinations/'),
+      fetchOptionalPrerenderCollection('/vehicles/'),
+      fetchOptionalPrerenderCollection('/kashmir-route-fares/'),
+      fetchOptionalPrerenderCollection('/faqs/'),
+      fetchOptionalPrerenderCollection('/testimonials/'),
+      api.get('/trip-planner/options/', { timeout: 60000 })
+        .then((response) => response.data)
+        .catch((error) => {
+          console.warn('Optional trip planner options are unavailable for prerendering:', error);
+          return null;
+        }),
+    ]);
+
+  return { tours, blogs, destinations, vehicles, routeFares, faqs, testimonials, plannerOptions };
 };
 
 export const submitInquiry = async (inquiryData) => {

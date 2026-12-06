@@ -2,8 +2,8 @@ import React from 'react';
 import { ArrowRight, Compass, MapPin, Sparkles } from 'lucide-react';
 
 const TripBuilder = () => (
-  <section id="customizer" className="section trip-builder-section">
-    <div className="planner-panel">
+  <section id="customize-trip" className="section trip-builder-section">
+    <div className="planner-panel trip-builder-panel">
       <div className="section-heading section-heading--center">
         <span className="eyebrow">Custom Planning</span>
         <h2>Build a Himalayan journey around you.</h2>
@@ -14,9 +14,9 @@ const TripBuilder = () => (
           <Compass size={18} /> Customize your trip <ArrowRight size={18} />
         </a>
       </div>
-      <p className="estimate-note" style={{ textAlign: 'center' }}>
-        <MapPin size={14} aria-hidden="true" /> &nbsp; Kashmir and Ladakh, planned by local travel experts. &nbsp;
-        <Sparkles size={14} aria-hidden="true" /> Personalized quotes based on your preferences.
+      <p className="estimate-note trip-builder-note">
+        <span><MapPin size={15} aria-hidden="true" /> Kashmir and Ladakh, planned by local travel experts</span>
+        <span><Sparkles size={15} aria-hidden="true" /> Personalized quotes based on your preferences</span>
       </p>
     </div>
   </section>

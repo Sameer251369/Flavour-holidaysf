@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getDestinationAnchor, getDestinationLabel, getTourMedia } from '../utils/destinations';
 import OptimizedImage from './OptimizedImage';
+import { Link } from './Router';
 
 const formatDuration = (tour) => {
   if (tour.duration_days && tour.duration_nights) {
@@ -24,9 +25,20 @@ const PackageCard = ({ tour, onSelectTour, anchorId }) => {
 
   return (
     <article id={anchorId || undefined} className="tours-rail__item">
-      <button
-        type="button"
-        onClick={() => onSelectTour(tour)}
+      <Link
+        href={`/tours/${encodeURIComponent(String(tour.slug || tour.id))}/`}
+        onClick={(event) => {
+          if (
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          ) {
+            event.preventDefault();
+            onSelectTour(tour);
+          }
+        }}
         aria-label={`View itinerary: ${tour.title}`}
         className="tour-tile"
       >
@@ -47,7 +59,7 @@ const PackageCard = ({ tour, onSelectTour, anchorId }) => {
             Starting price <strong>₹{formatPrice(getStartingPrice(tour))}</strong>
           </span>
         </span>
-      </button>
+      </Link>
     </article>
   );
 };
@@ -70,23 +82,18 @@ const TourExplorer = ({
     () => Array.from(new Set(tours.map((tour) => tour.destination_name).filter(Boolean))),
     [tours]
   );
-  const vibeNames = useMemo(
-    () => Array.from(new Set(tours.map((tour) => tour.vibe_tag).filter(Boolean))),
-    [tours]
-  );
 
   const filterOptions = useMemo(
     () => [
       { label: 'All routes', value: 'ALL' },
-      ...destinationNames.map((name) => ({ label: getDestinationLabel(name), value: name })),
-      ...vibeNames.map((vibe) => ({ label: vibe.replace('#', ''), value: vibe }))
+      ...destinationNames.map((name) => ({ label: getDestinationLabel(name), value: name }))
     ],
-    [destinationNames, vibeNames]
+    [destinationNames]
   );
 
   const filteredTours = tours.filter((tour) => {
     if (selectedFilter === 'ALL') return true;
-    return tour.destination_name === selectedFilter || tour.vibe_tag === selectedFilter;
+    return tour.destination_name === selectedFilter;
   });
 
   const hasNoTours = tours.length === 0;
@@ -161,7 +168,7 @@ const TourExplorer = ({
     <section id="tours" className="page-shell tours-section" aria-label="Tour packages">
       {filterOptions.length > 1 && (
         <div className="tours-toolbar">
-          <div className="tours-filters" role="group" aria-label="Filter tours by destination or route style">
+          <div className="tours-filters" role="group" aria-label="Filter tours by destination">
             {filterOptions.map((option) => (
               <button
                 key={option.value}

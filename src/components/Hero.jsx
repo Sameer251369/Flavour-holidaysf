@@ -97,12 +97,8 @@ const Hero = ({ tours = [] }) => {
   const videoRef = useRef(null);
   const assurancesRef = useRef(null);
 
-  const [videoPaused, setVideoPaused] = useState(() =>
-    prefersReducedMotion()
-  );
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
-  );
+  const [videoPaused, setVideoPaused] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const typed = useTypewriter(TYPED_PHRASES);
 
@@ -180,11 +176,10 @@ const Hero = ({ tours = [] }) => {
         <video
           ref={videoRef}
           className="hero-scenic__video max-md:!absolute max-md:!inset-0 max-md:!h-full max-md:!w-full max-md:!object-cover"
-          autoPlay={!prefersReducedMotion()}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           poster={optimizedHeroPoster}
           aria-hidden="true"
         >
@@ -224,22 +219,20 @@ const Hero = ({ tours = [] }) => {
           </span>
         </button>
 
-        {!prefersReducedMotion() && (
-          <button
-            type="button"
-            onClick={toggleVideo}
-            aria-label={videoPaused ? 'Play background video' : 'Pause background video'}
-            aria-pressed={videoPaused}
-            className="hero-scenic__toggle max-md:!z-10"
-          >
-            {videoPaused ? (
-              <Play size={15} aria-hidden="true" />
-            ) : (
-              <Pause size={15} aria-hidden="true" />
-            )}
-            <span>{videoPaused ? 'Play scene' : 'Pause scene'}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={toggleVideo}
+          aria-label={videoPaused ? 'Play background video' : 'Pause background video'}
+          aria-pressed={videoPaused}
+          className="hero-scenic__toggle max-md:!z-10"
+        >
+          {videoPaused ? (
+            <Play size={15} aria-hidden="true" />
+          ) : (
+            <Pause size={15} aria-hidden="true" />
+          )}
+          <span>{videoPaused ? 'Play scene' : 'Pause scene'}</span>
+        </button>
       </div>
 
       <div className="hero-assurances" ref={assurancesRef}>

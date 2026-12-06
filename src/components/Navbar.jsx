@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { CalendarDays, CarFront, ChevronRight, MapPinned, Menu, MessageCircle, Phone, X } from 'lucide-react';
 import BrandMark from './BrandMark';
+import { Link } from './Router';
+import { useRouter, stripTrailingSlash } from '../utils/routerContext';
 import { CONTACT_PHONE_HREF, WHATSAPP_NUMBER } from '../config/contact';
-import { trackWhatsAppClick } from '../config/metaPixel';
+import { trackPhoneClick, trackWhatsAppClick } from '../config/metaPixel';
 
 const PHONE_HREF = CONTACT_PHONE_HREF;
 const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi, I am interested in a Kashmir or Ladakh trip. Please share more details.')}`;
@@ -12,7 +14,6 @@ const HEADER_POSITION = 'sticky top-0 z-50';
 
 const topLinks = [
   { label: 'Upcoming Trips', id: 'tours', icon: CalendarDays },
-  { label: 'Itinerary', id: 'checkpoints' },
   { label: 'Customize Your Trip', id: 'customize-trip' },
   { label: 'Blogs', id: 'blogs' },
   { label: 'FAQs', id: 'faqs' }
@@ -50,17 +51,19 @@ const drawerLink = `group flex min-h-12 w-full items-center justify-between roun
 
 const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isRidePage = /^\/vehicles\/?$/.test(window.location.pathname);
-  const isCustomizePage = /^\/customize-trip\/?$/.test(window.location.pathname);
+  const { pathname, navigate } = useRouter();
+  const normalizedPath = stripTrailingSlash(pathname);
+  const isRidePage = normalizedPath === '/vehicles';
+  const isCustomizePage = normalizedPath === '/customize-trip';
 
   const go = (id) => {
     if (id === 'customize-trip') {
-      window.location.assign('/customize-trip');
+      navigate('/customize-trip/');
       setMobileOpen(false);
       return;
     }
     if (id === 'vehicles-page') {
-      window.location.assign('/vehicles/');
+      navigate('/vehicles/');
       setMobileOpen(false);
       return;
     }
@@ -107,6 +110,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
             <a
               href={PHONE_HREF}
               aria-label="Call Flavour Holidays"
+              onClick={() => trackPhoneClick({ source: 'site_header' })}
               className={`${iconBtn} hover:border-slate-900 hover:bg-slate-900 hover:text-white`}
             >
               <Phone size={18} aria-hidden="true" />
@@ -201,8 +205,8 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
               );
             })}
 
-            <a
-              href="/customize-trip"
+            <Link
+              href="/customize-trip/"
               aria-label="Customize Your Trip"
               aria-current={isCustomizePage ? 'page' : undefined}
               className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full
@@ -219,7 +223,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
                 className="relative shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
               />
               <span className="relative sr-only md:not-sr-only">Customize Your Trip</span>
-            </a>
+            </Link>
           </div>
         </div>
       </nav>
@@ -252,6 +256,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
             <a
               href={PHONE_HREF}
               aria-label="Call Flavour Holidays"
+              onClick={() => trackPhoneClick({ source: 'mobile_navigation' })}
               className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[0.92rem] font-bold text-slate-900
                 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-100 active:scale-95 ${ring}`}
             >
@@ -270,14 +275,15 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
             </a>
           </div>
 
-          <a
-            href="/customize-trip"
+          <Link
+            href="/customize-trip/"
+            onClick={() => setMobileOpen(false)}
             className={`mx-1 mt-2.5 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-slate-900 font-bold text-white shadow-lg shadow-slate-900/20
               transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0 active:scale-[0.98] ${ring}`}
           >
             <MapPinned size={18} aria-hidden="true" className="text-cyan-300" />
             Customize Your Trip
-          </a>
+          </Link>
         </div>
       )}
     </header>

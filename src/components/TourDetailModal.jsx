@@ -163,7 +163,7 @@ const TourDetailModal = ({ tour, onClose, onBookNow }) => {
           {heroImage && (
             <OptimizedImage
               src={heroImage}
-              alt={media.alt || displayTour.title || 'Tour destination'}
+              alt={displayTour.image_alt || media.alt || displayTour.title || 'Tour destination'}
               priority
               sizes="100vw"
               className="absolute inset-0 h-full w-full object-cover object-center"
@@ -203,12 +203,12 @@ const TourDetailModal = ({ tour, onClose, onBookNow }) => {
               )}
             </div>
 
-            <h2
+            <h1
               id="tour-detail-title"
               className="max-w-4xl break-words text-3xl font-extrabold leading-tight tracking-tight drop-shadow-lg sm:text-4xl lg:text-5xl"
             >
               {displayTour.title}
-            </h2>
+            </h1>
 
             {displayTour.tagline && (
               <p className="mt-4 max-w-3xl text-base font-medium leading-7 text-white/90 sm:text-lg sm:leading-8 lg:text-xl">

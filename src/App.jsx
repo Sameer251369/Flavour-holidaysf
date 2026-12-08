@@ -6,7 +6,6 @@ import TourDetailModal from './components/TourDetailModal';
 import TourBlog from './components/TourBlog';
 import TripBuilder from './components/TripBuilder';
 import TripPlannerPage from './components/TripPlannerPage';
-import TourDetailPage from './components/TourDetailPage';
 import BlogDetailPage from './components/BlogDetailPage';
 import DestinationHubPage from './components/DestinationHubPage';
 import AboutPage from './components/AboutPage';
@@ -135,17 +134,13 @@ function App({ initialData = null }) {
     if (!activeBlogSlug || activeTourKey) return null;
     return allBlogs.find((blog) => blog.slug === activeBlogSlug) || null;
   }, [activeBlogSlug, activeTourKey, allBlogs]);
-  const showTourModal = Boolean(
-    activeTourKey && navigationState?.modalTourKey === activeTourKey
-  );
+  // A tour URL must render the same detail experience whether it was opened
+  // from the homepage or loaded directly. Use the route to activate the tour;
+  // history state only determines whether the homepage sits behind the modal.
+  const showTourModal = Boolean(activeTourKey && selectedTourModal);
   const showBlogModal = Boolean(
     activeBlogSlug && navigationState?.modalBlogSlug === activeBlogSlug
   );
-  const routeTour = activeTourKey
-    ? allTours.find(
-        (tour) => String(tour.slug || '') === activeTourKey || String(tour.id) === activeTourKey
-      ) || null
-    : null;
   const routeBlog = activeBlogSlug ? activeBlogNote : null;
   const destinationPage = destinationRecords.find(
     (destination) => stripTrailingSlash(destination.route_path || '') === routePath
@@ -450,51 +445,6 @@ function App({ initialData = null }) {
     );
   }
 
-  if (activeTourKey && !showTourModal) {
-    if (!routeTour) return <NotFoundRoute />;
-    const relatedTours = allTours.filter(
-      (tour) => tour.slug !== routeTour.slug && tour.destination_name === routeTour.destination_name
-    ).slice(0, 3);
-    const relatedBlogs = allBlogs.filter((blog) =>
-      `${blog.title || ''} ${blog.excerpt || ''} ${blog.content || ''}`.toLowerCase()
-        .includes(String(routeTour.destination_name || '').toLowerCase().split(/\s+/)[0])
-    ).slice(0, 3);
-    return (
-      <div style={{ minHeight: '100vh', position: 'relative' }}>
-        <SEO
-          title={routeTour.seo_title || `${routeTour.title} | Flavour Holidays`}
-          description={routeTour.meta_description || routeTour.tagline || routeTour.overview}
-          keywords={routeTour.meta_keywords || undefined}
-          canonicalUrl={routeTour.canonical_url || `${SITE_URL}${getTourPath(routeTour)}`}
-          image={routeTour.cover_image || undefined}
-          tour={routeTour}
-          faqs={routeTour.faqs}
-          allowIndexing={routeTour.allow_indexing ?? true}
-          breadcrumbs={[
-            { label: 'Home', href: '/' },
-            { label: routeTour.destination_name || 'Tours', href: '/#tours' },
-            { label: routeTour.title, href: getTourPath(routeTour) },
-          ]}
-        />
-        <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
-        <TourDetailPage
-          tour={routeTour}
-          relatedTours={relatedTours}
-          relatedBlogs={relatedBlogs}
-          onOpenInquiry={handleOpenInquiry}
-        />
-        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
-        {inquiryModalOpen && (
-          <InquiryModal
-            prefillData={inquiryPrefill}
-            selectedTour={inquirySelectedTour}
-            onClose={() => setInquiryModalOpen(false)}
-          />
-        )}
-      </div>
-    );
-  }
-
   if (activeBlogSlug && !showBlogModal) {
     if (!routeBlog) return <NotFoundRoute />;
     const relatedBlogs = allBlogs.filter((blog) => blog.slug !== routeBlog.slug).slice(0, 3);
@@ -521,6 +471,43 @@ function App({ initialData = null }) {
         <Navbar destinations={destinations} onScrollTo={handleScrollTo} onSelectDestination={handleSelectDestination} />
         <BlogDetailPage blog={routeBlog} relatedBlogs={relatedBlogs} relatedTours={relatedTours} />
         <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+      </div>
+    );
+  }
+
+  // On a fresh load there is no history state to identify a tour as a modal.
+  // Render the same tour experience by itself so refresh never swaps to the
+  // alternate sidebar layout or includes the homepage beneath the dialog.
+  if (activeTourKey && selectedTourModal && navigationState?.modalTourKey !== activeTourKey) {
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title={selectedTourModal.seo_title || `${selectedTourModal.title} | Flavour Holidays`}
+          description={selectedTourModal.meta_description || selectedTourModal.tagline || selectedTourModal.overview}
+          keywords={selectedTourModal.meta_keywords || undefined}
+          canonicalUrl={selectedTourModal.canonical_url || `${SITE_URL}${getTourPath(selectedTourModal)}`}
+          image={selectedTourModal.cover_image || undefined}
+          tour={selectedTourModal}
+          faqs={selectedTourModal.faqs}
+          allowIndexing={selectedTourModal.allow_indexing ?? true}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: selectedTourModal.destination_name || 'Tours', href: '/#tours' },
+            { label: selectedTourModal.title, href: getTourPath(selectedTourModal) },
+          ]}
+        />
+        <TourDetailModal
+          tour={selectedTourModal}
+          onClose={handleCloseTour}
+          onBookNow={(tour) => handleOpenInquiry(tour)}
+        />
+        {inquiryModalOpen && (
+          <InquiryModal
+            prefillData={inquiryPrefill}
+            selectedTour={inquirySelectedTour}
+            onClose={() => setInquiryModalOpen(false)}
+          />
+        )}
       </div>
     );
   }
@@ -590,6 +577,10 @@ function App({ initialData = null }) {
         <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
       </div>
     );
+  }
+
+  if (activeTourKey && !selectedTourModal && toursLoading) {
+    return <div className="min-h-screen bg-white" role="status" aria-live="polite">Loading tour details…</div>;
   }
 
   if (routePath !== '/' && !showTourModal && !showBlogModal) {

@@ -458,7 +458,9 @@ export const fetchTourBySlug = async (slug) => {
 
 export const fetchBlogs = async () => {
   try {
-    const response = await api.get('/blogs/');
+    // Blog content is managed in Django admin, so fetch the current catalog
+    // instead of reusing a potentially stale cache response.
+    const response = await api.get('/blogs/', { params: { _fresh: Date.now() } });
     const data = response.data.results || response.data;
     if (!Array.isArray(data)) {
       throw new TypeError('The blogs API returned an invalid collection.');

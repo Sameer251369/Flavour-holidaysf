@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, MessageCircle, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react';
 import { parseNoteContent } from '../utils/noteContent';
 import { WHATSAPP_NUMBER } from '../config/contact';
 import { trackWhatsAppClick } from '../config/metaPixel';
@@ -146,6 +146,37 @@ const TourBlog = ({
   onCloseNote
 }) => {
   const [internalActiveNote, setInternalActiveNote] = useState(null);
+  const railRef = useRef(null);
+  const [rail, setRail] = useState({ left: 0, width: 100, canScroll: false });
+
+  const updateRail = useCallback(() => {
+    const element = railRef.current;
+    if (!element) return;
+
+    const canScroll = element.scrollWidth - element.clientWidth > 8;
+    if (!canScroll) {
+      setRail({ left: 0, width: 100, canScroll: false });
+      return;
+    }
+
+    setRail({
+      left: (element.scrollLeft / element.scrollWidth) * 100,
+      width: (element.clientWidth / element.scrollWidth) * 100,
+      canScroll: true,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateRail();
+    window.addEventListener('resize', updateRail);
+    return () => window.removeEventListener('resize', updateRail);
+  }, [updateRail, blogs.length]);
+
+  const scrollCards = (direction) => {
+    const element = railRef.current;
+    if (!element) return;
+    element.scrollBy({ left: direction * element.clientWidth * 0.85, behavior: 'smooth' });
+  };
 
   const activeNote = controlledActiveNote !== undefined ? controlledActiveNote : internalActiveNote;
   const handleOpen = (note) => {
@@ -176,50 +207,85 @@ const TourBlog = ({
         </p>
       </div>
 
-      <div className="blog-grid">
-        {blogs.map((note) => (
-          <article key={note.id || note.slug} className="blog-card">
-            <div className="blog-card__media">
-              <OptimizedImage
-                src={note.cover_image || FALLBACK_BLOG_IMAGE}
-                alt={note.image_alt || note.effective_image_alt || note.title}
-                loading="lazy"
-                sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw"
-              />
-              {note.category && <span className="blog-card__tag">{note.category}</span>}
-            </div>
+      <div className="blog-rail-wrap">
+        {rail.canScroll && (
+          <button
+            type="button"
+            onClick={() => scrollCards(-1)}
+            aria-label="Scroll travel notes left"
+            className="tours-rail__nav tours-rail__nav--prev"
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+        )}
 
-            <div className="blog-card__body">
-              <div className="blog-card__meta">
-                {note.read_time && <span>{note.read_time}</span>}
-                {note.author && <span>{note.author}</span>}
+        <div
+          ref={railRef}
+          onScroll={updateRail}
+          className={`blog-grid${blogs.length <= 3 ? ' blog-grid--short' : ''}`}
+        >
+          {blogs.map((note) => (
+            <article key={note.id || note.slug} className="blog-rail__item">
+              <div className="blog-card">
+                <div className="blog-card__media">
+                  <OptimizedImage
+                    src={note.cover_image || FALLBACK_BLOG_IMAGE}
+                    alt={note.image_alt || note.effective_image_alt || note.title}
+                    loading="lazy"
+                    sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                  />
+                  {note.category && <span className="blog-card__tag">{note.category}</span>}
+                </div>
+
+                <div className="blog-card__body">
+                  <div className="blog-card__meta">
+                    {note.read_time && <span>{note.read_time}</span>}
+                    {note.author && <span>{note.author}</span>}
+                  </div>
+
+                  <h3 className="blog-card__title">{note.title}</h3>
+                  {note.excerpt && <p className="blog-card__excerpt">{note.excerpt}</p>}
+
+                  <Link
+                    href={`/blog/${encodeURIComponent(note.slug)}/`}
+                    className="blog-card__cta"
+                    onClick={(event) => {
+                      if (
+                        event.button === 0 &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey
+                      ) {
+                        event.preventDefault();
+                        handleOpen(note);
+                      }
+                    }}
+                  >
+                    Read note
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
+            </article>
+          ))}
+        </div>
 
-              <h3 className="blog-card__title">{note.title}</h3>
-              {note.excerpt && <p className="blog-card__excerpt">{note.excerpt}</p>}
-
-              <Link
-                href={`/blog/${encodeURIComponent(note.slug)}/`}
-                className="blog-card__cta"
-                onClick={(event) => {
-                  if (
-                    event.button === 0 &&
-                    !event.metaKey &&
-                    !event.ctrlKey &&
-                    !event.shiftKey &&
-                    !event.altKey
-                  ) {
-                    event.preventDefault();
-                    handleOpen(note);
-                  }
-                }}
-              >
-                Read note
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+        {rail.canScroll && (
+          <>
+            <button
+              type="button"
+              onClick={() => scrollCards(1)}
+              aria-label="Scroll travel notes right"
+              className="tours-rail__nav tours-rail__nav--next"
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            <div className="tours-rail__progress" aria-hidden="true">
+              <span style={{ width: `${rail.width}%`, marginLeft: `${rail.left}%` }} />
             </div>
-          </article>
-        ))}
+          </>
+        )}
       </div>
 
       {activeNote && (

@@ -93,6 +93,11 @@ function App({ initialData = null }) {
   const [searchMatchedTours, setSearchMatchedTours] = useState(null);
   const [blogs, setBlogs] = useState(initialData?.blogs || []);
   const [allBlogs, setAllBlogs] = useState(initialData?.blogs || []);
+  const [blogsLoading, setBlogsLoading] = useState(() => {
+    if (!initialData) return true;
+    const routeBlogSlug = getBlogSlugFromPath(pathname);
+    return Boolean(routeBlogSlug && !initialData.blogs?.some((blog) => blog.slug === routeBlogSlug));
+  });
   const [vehicles, setVehicles] = useState(initialData?.vehicles || []);
   const [kashmirRouteFares, setKashmirRouteFares] = useState(initialData?.routeFares || []);
   const [faqs, setFaqs] = useState(initialData?.faqs?.length ? initialData.faqs : DEFAULT_FAQS);
@@ -166,11 +171,19 @@ function App({ initialData = null }) {
       setToursError('');
 
       try {
-        // Prerendered data keeps the first paint fast, but it can go stale
-        // after an admin adds a tour. Refresh the live catalog on every load.
+        // Prerendered data keeps the first paint fast, but tour and blog
+        // catalogs can go stale after an admin publishes new content.
         if (initialData) {
-          const tourData = await fetchTours();
-          if (isMounted) setAllTours(tourData);
+          const [tourResult, blogResult] = await Promise.allSettled([
+            fetchTours(),
+            fetchBlogs(),
+          ]);
+          if (!isMounted) return;
+          if (tourResult.status === 'fulfilled') setAllTours(tourResult.value);
+          if (blogResult.status === 'fulfilled') {
+            setAllBlogs(blogResult.value);
+            setBlogs(blogResult.value);
+          }
           return;
         }
 
@@ -202,10 +215,14 @@ function App({ initialData = null }) {
         setSearchMatchedTours(null);
         setAllBlogs([]);
         setBlogs([]);
+        setBlogsLoading(false);
         setVehicles([]);
         setToursError('We could not load the expedition routes right now.');
       } finally {
-        if (isMounted) setToursLoading(false);
+        if (isMounted) {
+          setToursLoading(false);
+          setBlogsLoading(false);
+        }
       }
     };
 
@@ -465,6 +482,9 @@ function App({ initialData = null }) {
   }
 
   if (activeBlogSlug && !showBlogModal) {
+    if (!routeBlog && blogsLoading) {
+      return <div className="min-h-screen bg-white" role="status" aria-live="polite">Loading travel note…</div>;
+    }
     if (!routeBlog) return <NotFoundRoute />;
     const relatedBlogs = allBlogs.filter((blog) => blog.slug !== routeBlog.slug).slice(0, 3);
     const relatedTours = routeBlog.related_tour_slug

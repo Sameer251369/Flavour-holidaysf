@@ -874,14 +874,38 @@
 }
 
 .blog-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 22px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 4px 2px 12px;
+}
+
+.blog-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.blog-rail-wrap {
+  position: relative;
   margin-top: 28px;
+}
+
+.blog-rail__item {
+  display: flex;
+  flex: 0 0 calc((100% - 32px) / 3);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.blog-grid--short .blog-rail__item {
+  flex-grow: 1;
 }
 
 .blog-card {
   display: flex;
+  width: 100%;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -892,7 +916,7 @@
 
 .blog-card__media {
   position: relative;
-  height: 200px;
+  height: 176px;
   overflow: hidden;
   background: var(--bg-soft);
 }
@@ -948,7 +972,7 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   color: var(--muted);
   font-size: 0.89rem;
 }
@@ -1324,6 +1348,10 @@
   .tours-rail__item {
     flex-basis: calc((100% - 16px) / 2);
   }
+
+  .blog-rail__item {
+    flex-basis: calc((100% - 16px) / 2);
+  }
 }
 
 @media (max-width: 1023px) {
@@ -1485,6 +1513,11 @@
 
   .tours-rail__item {
     flex-basis: 79%;
+  }
+
+  .blog-rail__item,
+  .blog-grid--short .blog-rail__item {
+    flex: 0 0 84%;
   }
 
   .tours-rail__nav {

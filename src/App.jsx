@@ -96,7 +96,16 @@ function App({ initialData = null }) {
   const [vehicles, setVehicles] = useState(initialData?.vehicles || []);
   const [kashmirRouteFares, setKashmirRouteFares] = useState(initialData?.routeFares || []);
   const [faqs, setFaqs] = useState(initialData?.faqs?.length ? initialData.faqs : DEFAULT_FAQS);
-  const [toursLoading, setToursLoading] = useState(!initialData);
+  const [toursLoading, setToursLoading] = useState(() => {
+    if (!initialData) return true;
+    const routeTourKey = getTourKeyFromPath(pathname);
+    return Boolean(
+      routeTourKey &&
+      !initialData.tours?.some(
+        (tour) => String(tour.slug || '') === routeTourKey || String(tour.id) === routeTourKey
+      )
+    );
+  });
   const [toursError, setToursError] = useState('');
 
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
@@ -150,14 +159,21 @@ function App({ initialData = null }) {
   );
 
   useEffect(() => {
-    if (initialData) return undefined;
     let isMounted = true;
 
     const loadData = async () => {
-      setToursLoading(true);
+      if (!initialData) setToursLoading(true);
       setToursError('');
 
       try {
+        // Prerendered data keeps the first paint fast, but it can go stale
+        // after an admin adds a tour. Refresh the live catalog on every load.
+        if (initialData) {
+          const tourData = await fetchTours();
+          if (isMounted) setAllTours(tourData);
+          return;
+        }
+
         const [tourData, blogData, vehicleData, fareData, faqData] = await Promise.all([
           fetchTours(),
           fetchBlogs(),
@@ -178,6 +194,9 @@ function App({ initialData = null }) {
         }
       } catch {
         if (!isMounted) return;
+
+        // Keep the prerendered catalog as a fallback if the live API is down.
+        if (initialData) return;
 
         setAllTours([]);
         setSearchMatchedTours(null);

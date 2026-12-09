@@ -430,7 +430,9 @@ const MOCK_VEHICLES = [
 
 export const fetchTours = async () => {
   try {
-    const response = await api.get('/tours/');
+    // Tour content is managed in Django admin, so avoid reusing a stale
+    // browser/CDN response when the catalog changes after a frontend build.
+    const response = await api.get('/tours/', { params: { _fresh: Date.now() } });
     const data = response.data.results || response.data;
     if (!Array.isArray(data)) {
       throw new TypeError('The tours API returned an invalid collection.');

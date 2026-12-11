@@ -58,6 +58,7 @@ try {
 
   addRoute('/');
   addRoute('/vehicles/');
+  addRoute('/ladakh-taxi-services/');
   addRoute('/customize-trip/');
   addRoute('/about/');
   if (data.testimonials.length > 0) addRoute('/testimonials/');

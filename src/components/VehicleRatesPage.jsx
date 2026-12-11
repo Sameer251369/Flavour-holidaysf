@@ -11,7 +11,14 @@ const VEHICLE_COLUMNS = [
   { key: 'tempo_traveller_price', label: 'Tempo Traveler' },
 ];
 
-const VehicleRatesPage = ({ vehicles = [], routeFares = [], onRent }) => {
+const VehicleRatesPage = ({
+  vehicles = [],
+  routeFares = [],
+  onRent,
+  regionName = 'Kashmir',
+  cityName = 'Srinagar',
+  servicePath = '/vehicles/',
+}) => {
   const [query, setQuery] = useState('');
   const [tableAtRight, setTableAtRight] = useState(false);
   const tableRef = useRef(null);
@@ -24,33 +31,33 @@ const VehicleRatesPage = ({ vehicles = [], routeFares = [], onRent }) => {
   return (
     <main className="vehicle-rates-page">
       <section className="vehicle-rates-hero" id="hero">
-        {heroPhoto && <OptimizedImage className="vehicle-rates-hero__image" src={heroPhoto} alt="Flavour Holidays Kashmir taxi fleet" priority sizes="100vw" />}
+        {heroPhoto && <OptimizedImage className="vehicle-rates-hero__image" src={heroPhoto} alt={`Flavour Holidays ${regionName} taxi fleet`} priority sizes="100vw" />}
         <div className="vehicle-rates-hero__shade" />
         <div className="vehicle-rates-hero__content">
           <Breadcrumbs
             items={[
               { label: 'Home', href: '/' },
-              { label: 'Kashmir Taxi Services', href: '/vehicles/' },
+              { label: `${regionName} Taxi Services`, href: servicePath },
             ]}
             variant="dark"
             className="mb-4"
           />
           <Link className="vehicle-rates-back" href="/" aria-label="Back to home"><ArrowLeft size={16} /> Home</Link>
-          <span className="vehicle-rates-eyebrow">Flavour Holidays · Kashmir</span>
-          <h1>Kashmir Taxi Services</h1>
+          <span className="vehicle-rates-eyebrow">Flavour Holidays · {regionName}</span>
+          <h1>{regionName} Taxi Services</h1>
           <p>Choose a destination and compare private taxi fares by vehicle. Our local team can help confirm your route and travel date.</p>
           <button type="button" className="vehicle-rates-hero__button" onClick={() => onRent(null, '')}>
             Book a ride <ArrowRight size={17} />
           </button>
         </div>
-        <div className="vehicle-rates-photo-count"><CarFront size={16} /> Srinagar route fare list</div>
+        <div className="vehicle-rates-photo-count"><CarFront size={16} /> {cityName} route fare list</div>
       </section>
 
       <section className="vehicle-rates-content">
         <div className="vehicle-rates-heading">
           <div>
             <span className="vehicle-rates-eyebrow">Clear, upfront pricing</span>
-            <h2>Srinagar Taxi Service Price List</h2>
+            <h2>{cityName} Taxi Service Price List</h2>
             <p>Compare the fare for each route across our available vehicle options.</p>
           </div>
           <span className="vehicle-rates-currency">Rates in INR <span>₹</span></span>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, CarFront, ChevronRight, MapPinned, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { CalendarDays, CarFront, ChevronRight, Menu, MessageCircle, Phone, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { Link } from './Router';
 import { useRouter, stripTrailingSlash } from '../utils/routerContext';
@@ -21,7 +21,7 @@ const topLinks = [
 
 const barLinks = [
   { label: 'Tours', id: 'tours' },
-  { label: 'Book a Ride', id: 'vehicles-page', icon: CarFront }
+  { label: 'Taxi Services (SXR)', id: 'vehicles-page', icon: CarFront }
 ];
 
 /* ---------- shared class strings ---------- */
@@ -54,7 +54,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
   const { pathname, navigate } = useRouter();
   const normalizedPath = stripTrailingSlash(pathname);
   const isRidePage = normalizedPath === '/vehicles';
-  const isCustomizePage = normalizedPath === '/customize-trip';
+  const isLadakhTaxiPage = normalizedPath === '/ladakh-taxi-services';
 
   const go = (id) => {
     if (id === 'customize-trip') {
@@ -64,6 +64,11 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
     }
     if (id === 'vehicles-page') {
       navigate('/vehicles/');
+      setMobileOpen(false);
+      return;
+    }
+    if (id === 'ladakh-taxi-page') {
+      navigate('/ladakh-taxi-services/');
       setMobileOpen(false);
       return;
     }
@@ -169,7 +174,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
             ))}
           </div>
 
-          {/* Ride + Customize: icon buttons on phones, full links from md up */}
+          {/* Taxi service shortcuts */}
           <div className="flex h-full shrink-0 items-center gap-1.5 border-l border-white/10 pl-2 md:gap-1 md:pl-3">
             {barLinks.map((item) => {
               const isRide = Boolean(item.icon);
@@ -206,9 +211,9 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
             })}
 
             <Link
-              href="/customize-trip/"
-              aria-label="Customize Your Trip"
-              aria-current={isCustomizePage ? 'page' : undefined}
+              href="/ladakh-taxi-services/"
+              aria-label="Taxi Services (LDH)"
+              aria-current={isLadakhTaxiPage ? 'page' : undefined}
               className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full
                 bg-cyan-400 text-[0.82rem] font-bold text-slate-900 shadow-md shadow-cyan-500/20 transition-all duration-300
                 hover:-translate-y-px hover:bg-cyan-300 hover:shadow-lg hover:shadow-cyan-400/40 active:translate-y-0 active:scale-90
@@ -217,12 +222,12 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
                 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full
                 md:ml-1 md:w-auto md:px-4 ${ring}`}
             >
-              <MapPinned
+              <CarFront
                 size={17}
                 aria-hidden="true"
                 className="relative shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
               />
-              <span className="relative sr-only md:not-sr-only">Customize Your Trip</span>
+              <span className="relative sr-only md:not-sr-only">Taxi Services (LDH)</span>
             </Link>
           </div>
         </div>
@@ -245,7 +250,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
           ))}
 
           <p className="mx-4 mb-1 mt-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-cyan-700">Explore</p>
-          {[...topLinks, ...barLinks].map((item) => (
+          {[...topLinks, ...barLinks, { label: 'Taxi Services (LDH)', id: 'ladakh-taxi-page' }].map((item) => (
             <button key={item.id} type="button" onClick={() => go(item.id)} className={drawerLink}>
               <span>{item.label}</span>
               <ChevronRight size={18} aria-hidden="true" className="text-slate-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-cyan-600" />
@@ -276,13 +281,13 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
           </div>
 
           <Link
-            href="/customize-trip/"
+            href="/ladakh-taxi-services/"
             onClick={() => setMobileOpen(false)}
             className={`mx-1 mt-2.5 flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-slate-900 font-bold text-white shadow-lg shadow-slate-900/20
               transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0 active:scale-[0.98] ${ring}`}
           >
-            <MapPinned size={18} aria-hidden="true" className="text-cyan-300" />
-            Customize Your Trip
+            <CarFront size={18} aria-hidden="true" className="text-cyan-300" />
+            Taxi Services (LDH)
           </Link>
         </div>
       )}

@@ -499,6 +499,17 @@ export const fetchKashmirRouteFares = async () => {
   }
 };
 
+export const fetchLadakhRouteFares = async () => {
+  try {
+    const response = await api.get('/ladakh-route-fares/', { params: { _fresh: Date.now() } });
+    const data = response.data.results || response.data;
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.warn("API server offline, serving empty Ladakh route fares", error);
+    return [];
+  }
+};
+
 export const fetchFAQs = async () => {
   try {
     const response = await api.get('/faqs/');
@@ -584,11 +595,12 @@ export const fetchPrerenderCollections = async () => {
     throw new Error('Prerendering requires at least one published tour and blog post.');
   }
 
-  const [destinations, vehicles, routeFares, faqs, testimonials, plannerOptions] =
+  const [destinations, vehicles, routeFares, ladakhRouteFares, faqs, testimonials, plannerOptions] =
     await Promise.all([
       fetchOptionalPrerenderCollection('/destinations/'),
       fetchOptionalPrerenderCollection('/vehicles/'),
       fetchOptionalPrerenderCollection('/kashmir-route-fares/'),
+      fetchOptionalPrerenderCollection('/ladakh-route-fares/'),
       fetchOptionalPrerenderCollection('/faqs/'),
       fetchOptionalPrerenderCollection('/testimonials/'),
       prerenderApi.get('/trip-planner/options/')
@@ -599,7 +611,7 @@ export const fetchPrerenderCollections = async () => {
         }),
     ]);
 
-  return { tours, blogs, destinations, vehicles, routeFares, faqs, testimonials, plannerOptions };
+  return { tours, blogs, destinations, vehicles, routeFares, ladakhRouteFares, faqs, testimonials, plannerOptions };
 };
 
 export const submitInquiry = async (inquiryData) => {

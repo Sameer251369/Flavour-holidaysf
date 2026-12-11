@@ -25,6 +25,7 @@ import {
   fetchBlogs,
   fetchVehicles,
   fetchKashmirRouteFares,
+  fetchLadakhRouteFares,
   fetchFAQs,
   submitBookingSearch,
 } from './services/api';
@@ -100,6 +101,7 @@ function App({ initialData = null }) {
   });
   const [vehicles, setVehicles] = useState(initialData?.vehicles || []);
   const [kashmirRouteFares, setKashmirRouteFares] = useState(initialData?.routeFares || []);
+  const [ladakhRouteFares, setLadakhRouteFares] = useState(initialData?.ladakhRouteFares || []);
   const [faqs, setFaqs] = useState(initialData?.faqs?.length ? initialData.faqs : DEFAULT_FAQS);
   const [toursLoading, setToursLoading] = useState(() => {
     if (!initialData) return true;
@@ -174,9 +176,10 @@ function App({ initialData = null }) {
         // Prerendered data keeps the first paint fast, but tour and blog
         // catalogs can go stale after an admin publishes new content.
         if (initialData) {
-          const [tourResult, blogResult] = await Promise.allSettled([
+          const [tourResult, blogResult, ladakhFareResult] = await Promise.allSettled([
             fetchTours(),
             fetchBlogs(),
+            fetchLadakhRouteFares(),
           ]);
           if (!isMounted) return;
           if (tourResult.status === 'fulfilled') setAllTours(tourResult.value);
@@ -184,14 +187,16 @@ function App({ initialData = null }) {
             setAllBlogs(blogResult.value);
             setBlogs(blogResult.value);
           }
+          if (ladakhFareResult.status === 'fulfilled') setLadakhRouteFares(ladakhFareResult.value);
           return;
         }
 
-        const [tourData, blogData, vehicleData, fareData, faqData] = await Promise.all([
+        const [tourData, blogData, vehicleData, fareData, ladakhFareData, faqData] = await Promise.all([
           fetchTours(),
           fetchBlogs(),
           fetchVehicles(),
           fetchKashmirRouteFares(),
+          fetchLadakhRouteFares(),
           fetchFAQs(),
         ]);
 
@@ -202,6 +207,7 @@ function App({ initialData = null }) {
         setBlogs(blogData);
         setVehicles(vehicleData);
         setKashmirRouteFares(fareData);
+        setLadakhRouteFares(ladakhFareData);
         if (Array.isArray(faqData) && faqData.length > 0) {
           setFaqs(faqData);
         }
@@ -264,7 +270,7 @@ function App({ initialData = null }) {
   };
 
   const handleScrollTo = (elementId) => {
-    if (routePath === '/customize-trip' || routePath === '/vehicles') {
+    if (routePath === '/customize-trip' || routePath === '/vehicles' || routePath === '/ladakh-taxi-services') {
       if (elementId === 'customize-trip' && routePath === '/customize-trip') return;
       navigate(`/#${elementId}`);
       return;
@@ -392,6 +398,44 @@ function App({ initialData = null }) {
           onSelectDestination={handleSelectDestination}
         />
         <VehicleRatesPage vehicles={vehicles} routeFares={kashmirRouteFares} onRent={handleOpenInquiry} />
+        <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
+        {inquiryModalOpen && (
+          <InquiryModal
+            prefillData={inquiryPrefill}
+            selectedTour={inquirySelectedTour}
+            onClose={() => setInquiryModalOpen(false)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (routePath === '/ladakh-taxi-services') {
+    return (
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <SEO
+          title="Ladakh Taxi Services & Vehicle Rates | Flavour Holidays"
+          description="Compare private Ladakh taxi fares for Sedan, Innova and Tempo Traveller routes from Leh. Ask our local team to confirm route access and travel dates."
+          canonicalUrl={`${SITE_URL}/ladakh-taxi-services/`}
+          breadcrumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Ladakh Taxi Services', href: '/ladakh-taxi-services/' },
+          ]}
+        />
+        <Navbar
+          destinations={destinations}
+          onOpenInquiry={() => handleOpenInquiry()}
+          onScrollTo={handleScrollTo}
+          onSelectDestination={handleSelectDestination}
+        />
+        <VehicleRatesPage
+          vehicles={vehicles}
+          routeFares={ladakhRouteFares}
+          onRent={handleOpenInquiry}
+          regionName="Ladakh"
+          cityName="Leh"
+          servicePath="/ladakh-taxi-services/"
+        />
         <Footer onScrollTo={handleScrollTo} onOpenInquiry={() => handleOpenInquiry()} />
         {inquiryModalOpen && (
           <InquiryModal

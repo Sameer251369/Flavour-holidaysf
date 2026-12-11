@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, CarFront, ChevronRight, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { CalendarDays, CarFront, ChevronRight, Menu, MessageCircle, Mountain, Phone, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { Link } from './Router';
 import { useRouter, stripTrailingSlash } from '../utils/routerContext';
@@ -21,7 +21,7 @@ const topLinks = [
 
 const barLinks = [
   { label: 'Tours', id: 'tours' },
-  { label: 'Taxi Services (SXR)', id: 'vehicles-page', icon: CarFront }
+  { label: 'Taxi Services (SXR)', shortLabel: 'SXR', id: 'vehicles-page', icon: CarFront }
 ];
 
 /* ---------- shared class strings ---------- */
@@ -187,10 +187,10 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
                   aria-current={item.id === 'vehicles-page' && isRidePage ? 'page' : undefined}
                   className={
                     isRide
-                      ? `group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-100
+                      ? `group relative inline-flex h-9 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-white/15 bg-white/10 text-slate-100
                          transition-all duration-200 hover:bg-white/20 hover:text-white active:scale-90 active:bg-cyan-400/20
                          aria-[current=page]:bg-cyan-400/20 aria-[current=page]:text-cyan-300
-                         md:h-full md:w-auto md:gap-1.5 md:rounded-none md:bg-transparent md:px-3.5 md:text-[0.85rem] md:font-semibold md:tracking-wide
+                         md:h-full md:w-auto md:flex-row md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:px-3.5 md:text-[0.85rem] md:font-semibold md:tracking-wide
                          md:hover:bg-transparent md:active:bg-transparent
                          md:after:absolute md:after:inset-x-3.5 md:after:bottom-0 md:after:h-0.5 md:after:origin-center md:after:scale-x-0
                          md:after:rounded-full md:after:bg-cyan-400 md:after:transition-transform md:after:duration-300
@@ -205,6 +205,7 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
                       className="shrink-0 text-cyan-300 transition-transform duration-300 group-hover:scale-110 md:text-slate-400 md:group-hover:text-cyan-300"
                     />
                   )}
+                  <span className="text-[8px] font-extrabold leading-none tracking-wide md:hidden">{item.shortLabel}</span>
                   <span className="sr-only md:not-sr-only">{item.label}</span>
                 </button>
               );
@@ -214,19 +215,21 @@ const Navbar = ({ onScrollTo, onSelectDestination, destinations = [] }) => {
               href="/ladakh-taxi-services/"
               aria-label="Taxi Services (LDH)"
               aria-current={isLadakhTaxiPage ? 'page' : undefined}
-              className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full
+              className={`group relative inline-flex h-9 w-12 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-nowrap rounded-lg
                 bg-cyan-400 text-[0.82rem] font-bold text-slate-900 shadow-md shadow-cyan-500/20 transition-all duration-300
                 hover:-translate-y-px hover:bg-cyan-300 hover:shadow-lg hover:shadow-cyan-400/40 active:translate-y-0 active:scale-90
                 aria-[current=page]:ring-2 aria-[current=page]:ring-white/70
                 before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/50
                 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full
-                md:ml-1 md:w-auto md:px-4 ${ring}`}
+                md:ml-1 md:h-8 md:w-auto md:flex-row md:gap-1.5 md:rounded-full md:px-4 ${ring}`}
             >
-              <CarFront
+              <Mountain
                 size={17}
                 aria-hidden="true"
-                className="relative shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                className="relative shrink-0 transition-transform duration-300 group-hover:scale-110 md:hidden"
               />
+              <CarFront size={17} aria-hidden="true" className="relative hidden shrink-0 md:block" />
+              <span className="text-[8px] font-extrabold leading-none tracking-wide md:hidden">LDH</span>
               <span className="relative sr-only md:not-sr-only">Taxi Services (LDH)</span>
             </Link>
           </div>
